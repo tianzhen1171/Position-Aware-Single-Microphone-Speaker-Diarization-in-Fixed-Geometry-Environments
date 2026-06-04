@@ -1,0 +1,81 @@
+% Method — Draft v1
+% Numbers marked [TODO] must be filled after experiments.
+
+\section{A Progressive Analysis of Discrimination Cues}
+
+We examine three cues in sequence, not as a catalog of alternatives, but as a progression where each step is motivated by the failure of the previous one. This structure serves a dual purpose: it explains \emph{why} the proposed position fingerprint is designed as it is, and it provides testable hypotheses at each stage.
+
+\subsection{Total Energy: Useful but Confounded by Speaking Volume}
+
+In a fixed-geometry setting with known seat positions, the simplest position-related cue is signal energy. In free-field conditions, sound pressure level decays approximately as $1/r$, so a speaker closer to the microphone should produce higher RMS at the recorder.
+
+This cue is physically meaningful but underdetermined. The recorded RMS is the product of source power and distance attenuation:
+\begin{equation}
+    \text{RMS}_{\text{recorded}} \propto P_{\text{source}} \cdot \frac{1}{r}
+\end{equation}
+When two speakers' source powers differ substantially—one speaking softly to confirm a checklist item while the other issues a command at full volume—the energy cue can assign the wrong speaker to the ``closer'' cluster. RMS-based ordering is reliable only when the RMS difference between speakers exceeds the dynamic range of individual speakers. [TODO: quantify the RMS gap threshold on our data]
+
+\subsection{Speaker Embeddings: Strong but Noise-Sensitive}
+
+Modern speaker embeddings (CAM++, ECAPA-TDNN, x-vectors) directly model speaker identity from spectral patterns. In clean conditions, they provide the strongest discrimination signal. In cockpit recordings, however, three degradation mechanisms systematically reduce their reliability:
+
+\begin{enumerate}
+    \item \textbf{Broadband noise:} Engine, airflow, and radio noise directly contaminate the filterbank features from which embeddings are computed, causing embeddings from different speakers to drift toward a common noise-dominated region in the embedding space.
+    \item \textbf{Short segments:} Checklist readbacks, confirmations (``roger,'' ``check''), and rapid command-response exchanges produce segments under 0.5~s, for which embedding statistics become unreliable.
+    \item \textbf{Overlapping speech:} When two speakers' voices mix in a single segment, the resulting embedding falls on or near the geodesic between the two speaker prototypes on the embedding hypersphere~\cite{cordlandwehr2024geodesic}, making it equidistant from both.
+\end{enumerate}
+
+[TODO: quantify CAM++ DER degradation with SNR on our data]
+
+\subsection{Adaptive Fusion: Correct Strategy, Weak Fallback}
+
+The observation that energy and voice embeddings fail under different conditions suggests a reliability-gated fusion:
+\begin{equation}
+    d_{\text{fused}}(i,j) = \alpha \cdot d_{\text{voice}}(i,j) + (1-\alpha) \cdot d_{\text{energy}}(i,j)
+\end{equation}
+where $\alpha$ is modulated by local SNR, segment duration, and estimated overlap probability. When the acoustic environment is clean, $\alpha \to 1$ (trust the voice embedding). When it is noisy, $\alpha \to [0.15, 0.65]$ (fall back toward energy).
+
+The adaptive strategy correctly identifies \emph{when} to reduce reliance on the voice embedding. But it exposes a bottleneck: when $\alpha$ drops, the fallback signal is a one-dimensional energy measurement—the same cue that fails precisely when source powers are similar. The problem is not that fusion is the wrong strategy, but that the fallback cue is too impoverished to support it.
+
+[TODO: show adaptive alpha vs fixed alpha; show that bottleneck is fallback quality, not fusion strategy]
+
+\subsection{Position-Sensitive Acoustic Fingerprints: A Richer Fallback}
+
+The preceding analysis motivates a fallback cue that (a) captures more information than a single energy measurement, and (b) fails under different conditions than both speaker embeddings and total energy. In fixed-geometry recordings, the source-microphone distance leaves signatures beyond total energy. Four physically independent categories of acoustic effects are sensitive to this distance:
+
+\begin{enumerate}
+    \item \textbf{Direct-to-reverberant energy ratio (DRR).} As source distance increases, the direct sound component weakens relative to the reverberant field. We approximate this through log-RMS (F0), raw RMS (F1), and crest factor (F2)—the peak-to-RMS ratio, which is higher for near-field sources where the direct component dominates the envelope.
+    \item \textbf{Near-field harmonic clarity.} In the near field, the spherical wavefront preserves harmonic structure. At greater distances, multi-path reflections smear harmonics. We capture this through the cepstral peak prominence in the 1--4~kHz band (F4), a harmonic-to-noise ratio (HNR) proxy.
+    \item \textbf{Frequency-dependent attenuation.} Higher frequencies experience stronger attenuation over distance due to combined air absorption and scattering losses. This narrows the effective spectral bandwidth (F5), shifts the low-to-mid frequency energy ratio (F6), and reduces the proportion of energy above 4~kHz (F7).
+    \item \textbf{Voicing density reliability.} Pitch detection via PYIN~\cite{mauch2014pyin} is more reliable when the harmonic structure is preserved—i.e., for near-field speech. The proportion of voiced frames in a segment (F3) thus carries weak position information without encoding the actual pitch value (which is content-dependent).
+\end{enumerate}
+
+Together, these 8 dimensions form a position-sensitive acoustic fingerprint. Critically, we do \emph{not} claim to estimate physical distance or DRR. The features summarize acoustic effects correlated with source-microphone geometry; they are proxies, not precise physical measurements.
+
+\subsection{Negative Design Criterion}
+
+A standard approach to feature selection would retain features that maximize inter-speaker separability on development data. We deliberately invert this: features with high Cohen's $d$ between speakers but strong correlation with prosodic or phonetic content are removed to prevent the fingerprint from clustering by \emph{what was said} rather than \emph{where it was said}.
+
+Specifically, we remove three features with the highest between-speaker effect sizes on our development set: F0 median ($d=0.76$), F0 range ($d=1.17$), and the second MFCC coefficient ($d=0.66$). F0 median and range track intonation and prosody; MFCC2 tracks phonetic content. Retaining them would cause segments with similar speaking styles or phoneme distributions to be clustered together, regardless of the speaker's physical position.
+
+The retained 8 features are verified to have low Pearson correlation ($|r| < 0.3$) with the removed content-correlated features on development data. [TODO: add position-vs-content Cohen's d comparison after full annotation]
+
+\subsection{Session-Level Normalization and Its Assumptions}
+
+Because the 8 features are handcrafted and directly affected by recording gain, we apply z-score normalization within each recording session:
+\begin{equation}
+    \tilde{f}_k^{(s)} = \frac{f_k^{(s)} - \mu_k}{\sigma_k}
+\end{equation}
+where $\mu_k$ and $\sigma_k$ are the mean and standard deviation of feature $k$ across all segments in session $s$. This normalization uses only unlabeled feature distributions—no speaker identity labels—and is consistent with the transductive nature of spectral clustering, which operates on the full pairwise affinity matrix of the test session jointly.
+
+This normalization carries an implicit assumption: each session must contain sufficient speech from both primary seat positions for the mean and variance estimates to be meaningful. If one speaker dominates (e.g., PF speaks 90\% of segments), the minority speaker's features may be pushed toward outlier status after normalization. [TODO: report PF/PM activity ratio vs DER across sessions]
+
+\subsection{Fusion and Clustering}
+
+The final fused distance matrix combines speaker embedding cosine distances with position fingerprint Euclidean distances:
+\begin{equation}
+    d(i,j) = \alpha \cdot (1 - \cos(\mathbf{v}_i, \mathbf{v}_j)) + (1-\alpha) \cdot \|\mathbf{p}_i - \mathbf{p}_j\|_2
+\end{equation}
+where $\mathbf{v}_i$ is the CAM++ 192-dimensional speaker embedding and $\mathbf{p}_i$ is the normalized 8-dimensional position fingerprint. The fusion weight $\alpha$ is modulated by estimated SNR, segment duration, and an overlap probability computed from a three-feature logistic regression detector (modulation spectrum bimodality, autocorrelation secondary peak ratio, and spectral flatness). $\alpha$ is clipped to $[0.15, 0.65]$, ensuring that the position fingerprint always contributes at least 35\% to the fused distance—enough to act as a fallback when the voice signal degrades, but never dominating when voice quality is high.
+
+Clustering uses spectral clustering with $k=2$ or $k=3$, selected by a heuristic that prefers $k=3$ only when the smallest cluster contains at least 3 segments. Cluster labels are mapped to speaker roles (A/B/C) by mean RMS ordering. A confidence score defined as $1 - d_{\text{nearest}}/d_{\text{second}}$ supports a three-tier output: HIGH ($\geq 0.65$), LOW ($[0.30, 0.65)$), and UNKNOWN ($<0.30$), evaluated via the coverage-DER framework of~\cite{chowdhury2024confidence}.

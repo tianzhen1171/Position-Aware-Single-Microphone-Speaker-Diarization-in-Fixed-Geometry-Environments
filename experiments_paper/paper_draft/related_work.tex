@@ -1,0 +1,25 @@
+% Related Work — Draft v1
+
+\section{Related Work}
+
+\subsection{Speaker Diarization Systems}
+
+Modern speaker diarization follows two main paradigms. Modular systems extract speaker embeddings from short segments and cluster them: VBx~\cite{landini2022vbx} clusters x-vector sequences with a Bayesian HMM, while pyannote~\cite{bredin2023pyannote} combines a segmentation model with embedding clustering via agglomerative hierarchical clustering or VBx, using powerset multi-class loss for overlap handling~\cite{plaquet2023powerset}. End-to-end neural diarization (EEND)~\cite{fujita2019eend} and its extensions reformulate diarization as frame-level multi-label classification, with recent variants incorporating attractor mechanisms~\cite{horiguchi2022eend} and vector clustering for global speaker matching~\cite{kinoshita2021eendvc}.
+
+Both paradigms share a common premise: speaker identity embeddings provide the primary—and often only—discrimination signal. When these embeddings degrade under adverse acoustic conditions, neither paradigm provides an explicit fallback mechanism. Our work does not compete with these systems on embedding quality; rather, we investigate whether a complementary signal—position-related acoustic effects—can serve as a reliability fallback when the primary identity signal is corrupted.
+
+\subsection{Acoustic Cues for Source Characterization}
+
+The use of acoustic features to characterize source-microphone geometry has a long history in room acoustics and speech processing. Single-channel blind estimation of reverberation parameters including direct-to-reverberant ratio (DRR) was studied by Doire et al.~\cite{doire2015singlechannel}, demonstrating that DRR can be estimated from reverberant speech without a reference signal. Subsequent work introduced neural network approaches for joint estimation of DRR, reverberation time, and SNR from single-microphone recordings~\cite{icassp2020joint}. The relationship between source distance and spectral features—such as high-frequency attenuation and harmonic-to-noise ratio—has been documented in near-field versus far-field speech analysis.
+
+These studies established that individual acoustic features carry distance information. Our contribution is not the discovery of these features, but their systematic organization as a multi-category position fingerprint for diarization, together with a negative design criterion that explicitly removes content-correlated features. We do not claim to estimate physical distance or DRR; the fingerprint summarizes position-sensitive acoustic effects in a form suitable for complementing identity-based clustering.
+
+\subsection{Domain-Specific Cockpit and ATC Speech Processing}
+
+Aviation speech processing has focused predominantly on automatic speech recognition. Wang et al.~\cite{wang2024helicopter} combined noise reduction, context biasing, and transfer learning for Chinese helicopter cockpit ASR, reducing word error rate from 72.69\% to 12.58\%. Duret et al.~\cite{duret2025atc} applied self-supervised pre-training on 4,500 hours of unlabeled ATC data for streaming ASR, demonstrating substantial gains from domain-adapted pre-training. Ternus et al.~\cite{ternus2025cockpit} benchmarked Whisper, Wav2Vec2, and MMS on intra-cockpit pilot communication, finding that Whisper performs best but hallucinates, while Wav2Vec avoids generative errors.
+
+To the best of our knowledge, no prior work has addressed speaker diarization in cockpit environments. The fixed-geometry constraint that makes this scenario difficult for general-purpose systems is also what enables our approach: the consistent spatial relationship between seats and microphone provides a structural prior that meeting diarization systems cannot exploit.
+
+\subsection{Confidence Estimation for Diarization}
+
+Chowdhury et al.~\cite{chowdhury2024confidence} introduced the coverage-DER (cDER) framework for evaluating segment-level diarization confidence, comparing multiple confidence metrics across diarization systems. They found that silhouette scores and cosine similarity to speaker centroids provide effective confidence rankings, enabling approximately 30\% of diarization errors to be isolated in the lowest 10\% of confidence scores. Our three-tier confidence mechanism builds on this framework by introducing operationally meaningful thresholds (HIGH/LOW/UNKNOWN), where the UNKNOWN tier is explicitly designed as a rejection option for safety-critical applications where erroneous speaker attribution is costlier than abstention.

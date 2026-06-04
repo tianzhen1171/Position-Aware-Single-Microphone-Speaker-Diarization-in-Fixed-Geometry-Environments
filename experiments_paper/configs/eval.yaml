@@ -1,0 +1,56 @@
+# DER/ARI Evaluation Protocol — Fixed before any experiments
+# ==========================================================
+
+# Collar: forgiveness collar around reference boundaries (seconds)
+collar:
+  - 0.0    # strict, no forgiveness
+  - 0.25   # standard in diarization literature
+
+# Overlap handling
+overlap:
+  include: true      # overlap segments counted in scoring
+  exclude: true      # overlap segments excluded from scoring
+  # Both versions will be reported. Main table uses exclude.
+
+# UNKNOWN / rejected segments handling
+unknown_policy:
+  # How to score segments where system outputs UNKNOWN
+  # Options: as_missed | as_confusion | exclude_from_scoring
+  scoring: as_missed
+
+  # How to score segments where GT labels UNKNOWN
+  gt_unknown: exclude_from_scoring
+
+# Third speaker (C / OTHER) handling
+third_speaker_policy:
+  # If GT has speaker C but system only outputs A/B:
+  #   strict: count as missed
+  #   lenient: map C to the cluster with minimum distance
+  scoring: strict
+
+# Speaker mapping: Hungarian algorithm to match system labels to GT labels
+speaker_mapping: hungarian
+
+# Scoring unit
+scoring_unit: time   # time-based DER (standard), not segment-count accuracy
+
+# Minimum segment duration for scoring (seconds)
+min_segment_duration: 0.0
+
+# Confidence tiers for separate analysis
+confidence_tiers:
+  high:   [0.65, 1.0]
+  low:    [0.30, 0.65]
+  unknown: [0.0, 0.30]
+
+# Per-session statistics to report
+per_session_stats:
+  - der_total
+  - der_miss
+  - der_fa
+  - der_confusion
+  - ari
+  - coverage
+  - unknown_rate
+  - overlap_rate
+  - pf_pm_activity_ratio

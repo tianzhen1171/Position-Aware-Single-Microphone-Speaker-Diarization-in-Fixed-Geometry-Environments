@@ -1,0 +1,60 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.idea/
+.vscode/
+venv/
+env/
+
+# Annotation data — not public (aviation safety)
+*.wav
+*.mp3
+*.flac
+
+# Annotation data — in annotations/ directory only
+annotations/
+
+# Model weights — too large, use external links
+*.bin
+*.pt
+*.pth
+pretrained_models/
+
+# Large generated / temp files
+._____temp/
+.lock/
+output/
+*.docx
+
+# Deprecated / experimental folders
+aviation_whisper_faster/
+aviation_whisper_finetuned/
+finetuned_model/
+finetuning/
+llm_correction_model/
+lora_final_dataset/
+lora_train_final/
+qwen3_asr_aviation_lora/
+
+# Third-party (linked externally)
+Qwen/
+examples/
+assets/
+docker/

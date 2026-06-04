@@ -1,0 +1,24 @@
+% Introduction — Draft v1
+% Numbers marked [TODO] must be filled after experiments.
+
+\section{Introduction}
+
+Speaker diarization—determining \emph{who spoke when}—is commonly formulated as an identity clustering problem. Modern systems cluster learned speaker embeddings extracted from short speech segments~\cite{bredin2023pyannote,landini2022vbx}. In most meeting and broadcast scenarios, this formulation works well because speaker embeddings provide a strong identity signal and acoustic conditions are manageable.
+
+In fixed-geometry single-microphone environments, however, this formulation breaks in a specific and predictable way. The recording geometry is constrained: speakers occupy fixed seats, a single microphone records the entire scene, and there are no microphone arrays, enrollment data, or time-difference-of-arrival cues. Cockpit voice recorders (CVR), control room logs, and certain surgical recordings fall into this category. These environments share two structural difficulties that general-purpose diarization systems do not address:
+
+\begin{enumerate}
+    \item \textbf{Identity cues degrade under the operating acoustic conditions.} Cockpit noise is broadband, continuous, and non-stationary. Speaker embeddings extracted from noise-corrupted segments lose discriminability, especially when speech is short (checklist readbacks, confirmations) or overlapping.
+    \item \textbf{Energy cues are confounded by speaking volume.} The simplest position-related cue—total energy—decreases with source-microphone distance. But RMS also varies with how loudly someone speaks, and cockpit tasks involve commands, readbacks, and casual speech at widely varying volumes. When a nearby speaker whispers and a distant speaker shouts, RMS-based ordering is inverted.
+\end{enumerate}
+
+The core gap is not that voice embeddings are weak; it is that general-purpose systems have no fallback signal when embeddings degrade. If position-related acoustic effects contain information that is partially independent of speaker identity, they could serve as such a fallback.
+
+In this paper, we ask: \emph{Can position-sensitive acoustic fingerprints provide complementary evidence for single-microphone speaker diarization when voice embeddings and energy cues become unreliable?} We do not propose a new deep learning architecture. Instead, we systematically examine three discrimination cues—total energy, speaker embeddings, and position-sensitive acoustic fingerprints—and analyze their complementary failure conditions in fixed-geometry environments.
+
+Our contributions are threefold:
+\begin{enumerate}
+    \item We analyze the complementary failure modes of total energy, speaker embeddings, and position-sensitive acoustic cues in a fixed-geometry single-microphone setting. Through a progressive analysis, we show that each cue fails under conditions where the others may still provide useful information.
+    \item We design an 8-dimensional physically inspired position fingerprint that aggregates four independent categories of acoustic effects—direct-to-reverberant energy ratio, near-field harmonic clarity, frequency-dependent attenuation, and voicing density reliability. We introduce a negative design criterion: features with high speaker discrimination but strong content or prosody correlation are deliberately removed to prevent the fingerprint from clustering by \emph{what was said} rather than \emph{where it was said}.
+    \item We evaluate the proposed fingerprint and its fusion with speaker embeddings on [TODO] minutes of manually annotated cockpit recordings across 12 sessions, controlled SNR degradation experiments, and modern diarization baselines including pyannote~3.1~\cite{bredin2023pyannote} and [TODO: VBx, WavLM]. Results show that position fingerprints improve robustness under [TODO] conditions, while the fixed-geometry assumption reveals clear boundaries where the method does \emph{not} help.
+\end{enumerate}

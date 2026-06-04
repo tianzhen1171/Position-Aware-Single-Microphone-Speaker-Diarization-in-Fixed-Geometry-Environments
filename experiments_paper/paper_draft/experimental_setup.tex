@@ -1,0 +1,53 @@
+% Experimental Setup — Draft v1
+% Numbers and specific session counts marked [TODO]
+
+\section{Experimental Setup}
+
+\subsection{Cockpit Recording Dataset}
+
+Our primary dataset consists of 12 real cockpit voice recordings totaling approximately 700 minutes, collected from [TODO: aircraft type, recording equipment details]. Recordings are single-channel, acquired through the cockpit voice recorder (CVR) channel without automatic gain control (AGC). The cockpit has a fixed seating geometry with approximately [TODO]~m between the pilot flying (PF, left seat) and pilot monitoring (PM, right seat), and an estimated [TODO]~m between the PF seat and the overhead microphone.
+
+All 12 sessions were manually annotated by [TODO: number] annotators using a structured labeling protocol. The annotation schema includes: speaker identity (A/B/C/UNKNOWN/OTHER), role (captain/first\_officer/supervisor/atc), content category (chat/operation/checklist/instruction/atc), overlap flag (none/partial/full), annotator confidence (high/medium/low), and verbatim transcript. Speaker identity labels are assigned by role (PF = A, PM = B) regardless of segment RMS, ensuring that identity labels are independent of the acoustic features being evaluated. Third speakers (ATC radio, instructor, observer) are labeled separately and not merged into the primary A/B categories.
+
+Table~\ref{tab:dataset} summarizes per-session statistics. [TODO: fill after annotation]
+
+\begin{table}[t]
+\centering
+\caption{Dataset statistics per session.}
+\label{tab:dataset}
+% [TODO: fill after annotation]
+\end{table}
+
+Annotation quality was verified through [TODO: inter-annotator agreement or re-annotation procedure]. For evaluation, segments with annotator confidence ``high'' or ``medium'' are included in the primary test set; segments with ``low'' or ``unknown'' confidence are used for robustness analysis only. All development and tuning (post-processing rules, clustering thresholds, fusion weight ranges) were performed on a held-out 100-minute development subset; the test set was never accessed during development.
+
+\subsection{Baselines}
+
+We compare the proposed method against the following baselines:
+
+\begin{itemize}
+    \item \textbf{RMS only:} Clustering based solely on segment RMS, with labels assigned by RMS ordering (closest to microphone = Speaker A).
+    \item \textbf{CAM++ only:} CAM++~\cite{campplus2023} 192-dimensional speaker embeddings with spectral clustering ($\alpha=1.0$, no position fingerprint).
+    \item \textbf{8D position only:} The proposed 8-dimensional fingerprint with spectral clustering ($\alpha=0.0$, no voice embedding).
+    \item \textbf{CAM++ + RMS:} Adaptive fusion using CAM++ embeddings and 1-dimensional RMS as the fallback cue. This directly tests whether the 8D fingerprint provides a richer fallback than raw energy.
+    \item \textbf{pyannote~3.1:} The pyannote/speaker-diarization-3.1 pipeline~\cite{bredin2023pyannote} in zero-shot mode (no fine-tuning on cockpit data). This represents a strong general-purpose baseline.
+    \item \textbf{[TODO if completed] VBx:} x-vector extraction + VBx clustering~\cite{landini2022vbx}.
+    \item \textbf{[TODO if completed] WavLM + clustering:} WavLM Base+ speaker embeddings with spectral clustering.
+\end{itemize}
+
+\subsection{Evaluation Protocol}
+
+All evaluations use leave-one-session-out cross-validation: for each of the 12 sessions, the remaining 11 sessions serve as the development set for any parameter estimation (if applicable). The held-out session is processed independently.
+
+The primary metric is Diarization Error Rate (DER)~\cite{der2006}, reported both with a 0.25~s forgiveness collar and without (0.0~s). Overlapping speech regions are excluded from the primary DER computation; results including overlap are reported separately. Speaker mapping between system output and reference uses Hungarian matching. For the UNKNOWN rejection tier, segments output as UNKNOWN are scored as missed speech. Third speakers and ATC segments are included in scoring under a strict protocol (mapped to the closest available cluster).
+
+Secondary metrics include Jaccard Error Rate (JER), Adjusted Rand Index (ARI) for clustering quality, and coverage-aware DER (cDER) for confidence evaluation~\cite{chowdhury2024confidence}. Statistical significance is assessed via paired Wilcoxon signed-rank tests across the 12 sessions.
+
+\subsection{Controlled Noise Experiment}
+
+To establish causality between SNR and cue reliability—rather than relying solely on observational correlations in the native cockpit recordings—we conduct a controlled degradation experiment. From the annotated dataset, we select [TODO: N] clean speech segments (balanced between PF and PM, segment duration $>1$~s, estimated SNR $>15$~dB). Real cockpit background noise is extracted from silent regions of the same recordings (not synthetic noise). Each clean segment is mixed with the noise sample at seven SNR levels: $+20, +15, +10, +5, 0, -5, -10$~dB.
+
+At each SNR level, we extract CAM++ embeddings and 8D position fingerprints for all segments, then compute the within-class and between-class distance ratios as separability measures. This experiment directly tests whether the position fingerprint degrades more slowly than the voice embedding as SNR decreases.
+
+\subsection{Public Dataset Boundary Test [TODO if completed]}
+
+To probe the boundary of the fixed-geometry assumption, we test the proposed method on [TODO: AliMeeting or AMI subset] where seating positions are fixed but the distance separation is weaker than in cockpit recordings. The goal is not to outperform general-purpose systems on meeting data, but to characterize \emph{when} the position fingerprint ceases to provide useful complementary information.

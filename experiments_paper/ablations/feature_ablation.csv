@@ -1,0 +1,7 @@
+feature_set,k,cluster_method,num_segments,speaker_distribution,n_high_conf,n_low_conf,n_unknown
+position_8d,3,spectral_k3,56,"{'Speaker C': 6, 'UNKNOWN': 7, 'Speaker B': 7, 'Speaker A': 36}",26,23,7
+position_8d_plus_f0,3,spectral_k3,56,"{'Speaker C': 7, 'UNKNOWN': 10, 'Speaker B': 6, 'Speaker A': 33}",23,23,10
+position_8d_plus_mfcc2,3,spectral_k3,56,"{'Speaker C': 6, 'UNKNOWN': 7, 'Speaker B': 7, 'Speaker A': 36}",26,23,7
+all_handcrafted,3,spectral_k3,56,"{'Speaker C': 7, 'UNKNOWN': 10, 'Speaker B': 6, 'Speaker A': 33}",23,23,10
+campp_only,3,spectral_k3,56,"{'Speaker C': 7, 'UNKNOWN': 8, 'Speaker B': 7, 'Speaker A': 34}",26,22,8
+channel_only,3,spectral_k3,56,"{'Speaker C': 6, 'UNKNOWN': 7, 'Speaker B': 7, 'Speaker A': 36}",26,23,7

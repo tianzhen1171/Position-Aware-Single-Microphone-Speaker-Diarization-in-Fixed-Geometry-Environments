@@ -1,0 +1,14 @@
+{
+  "audio": "aviation_test/\u7b2c\u4e8c\u7ec4/PF/2_test.wav",
+  "feature_sets": [
+    "position_8d",
+    "position_8d_plus_f0",
+    "position_8d_plus_mfcc2",
+    "all_handcrafted",
+    "campp_only",
+    "channel_only"
+  ],
+  "vad_sensitive": true,
+  "sr": 16000,
+  "n_vad_segments": 56
+}
