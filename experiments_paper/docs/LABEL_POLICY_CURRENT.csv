@@ -1,0 +1,9 @@
+source_label,normalized_label,valid_for_main_single_label_eval,included_in_overlap_diagnostic,fail_closed,coverage_effect,notes
+A,A,yes,no,no,evaluated,legal cockpit role
+B,B,yes,no,no,evaluated,legal cockpit role
+D,D,yes,no,no,evaluated,independent legal role D
+NON_ABD,NON_ABD,yes,no,no,evaluated,legal non-A/B/D class
+OTH,NON_ABD,yes,no,no,evaluated,confirmed equivalent alias
+MULTI,MULTI_OVERLAP,no,yes,no,excluded_multi_overlap_duration_sec,inseparable mixed speech retained on timeline
+empty,INVALID_UNSCORED,no,no,no,excluded_invalid_duration_sec,empty label is invalid and unscored
+C,INVALID_UNKNOWN_LABEL,no,no,yes,no formal result,C is not a project class; materialization/evaluation fail closed
